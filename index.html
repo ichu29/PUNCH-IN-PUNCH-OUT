@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Punch In/Out System with Login</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    background: #f0f0f0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+  }
+  .container {
+    background: white;
+    padding: 30px;
+    border-radius: 12px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+    text-align: center;
+    width: 350px;
+  }
+  input {
+    padding: 8px;
+    width: 80%;
+    margin: 5px 0;
+    border-radius: 6px;
+    border: 1px solid #ccc;
+  }
+  button {
+    padding: 10px 25px;
+    margin: 10px;
+    font-size: 16px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  .in { background-color: #4CAF50; color: white; }
+  .out { background-color: #f44336; color: white; }
+  .loginBtn { background-color: #2196F3; color: white; }
+  .registerBtn { background-color: #FF9800; color: white; }
+  .logoutBtn { background-color: #555; color: white; margin-top: 15px; }
+  table {
+    width: 100%;
+    margin-top: 20px;
+    border-collapse: collapse;
+  }
+  th, td {
+    padding: 8px;
+    border-bottom: 1px solid #ddd;
+    text-align: center;
+  }
+  #punchSection, #logoutBtn {
+    display: none;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <h2 id="title">Punch In/Out System</h2>
+
+  <!-- Register/Login -->
+  <div id="authSection">
+    <input type="text" id="regName" placeholder="Enter Name">
+    <input type="password" id="regPass" placeholder="Enter Password">
+    <div>
+      <button class="registerBtn" onclick="register()">Register</button>
+      <button class="loginBtn" onclick="login()">Login</button>
+    </div>
+  </div>
+
+  <!-- Punch Section -->
+  <div id="punchSection">
+    <p>Welcome, <span id="userDisplay"></span>!</p>
+    <button class="in" onclick="punch('in')">Punch In</button>
+    <button class="out" onclick="punch('out')">Punch Out</button>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Punch In</th>
+          <th>Punch Out</th>
+        </tr>
+      </thead>
+      <tbody id="logTable"></tbody>
+    </table>
+  </div>
+
+  <button id="logoutBtn" class="logoutBtn" onclick="logout()">Logout</button>
+</div>
+
+<script>
+  // Get saved users & records
+  let users = JSON.parse(localStorage.getItem('users')) || [];
+  let records = JSON.parse(localStorage.getItem('punchRecords')) || [];
+  let currentUser = JSON.parse(localStorage.getItem('currentUser')) || null;
+
+  const authSection = document.getElementById('authSection');
+  const punchSection = document.getElementById('punchSection');
+  const userDisplay = document.getElementById('userDisplay');
+  const logoutBtn = document.getElementById('logoutBtn');
+
+  // Show punch section if logged in
+  if (currentUser) {
+    showPunchSection();
+  }
+
+  function register() {
+    const name = document.getElementById('regName').value.trim();
+    const pass = document.getElementById('regPass').value.trim();
+    if (!name || !pass) { alert('Please fill both fields!'); return; }
+
+    if (users.find(u => u.name.toLowerCase() === name.toLowerCase())) {
+      alert('User already exists!');
+      return;
+    }
+
+    users.push({ name, pass });
+    localStorage.setItem('users', JSON.stringify(users));
+    alert('Registration successful! You can now login.');
+    document.getElementById('regName').value = '';
+    document.getElementById('regPass').value = '';
+  }
+
+  function login() {
+    const name = document.getElementById('regName').value.trim();
+    const pass = document.getElementById('regPass').value.trim();
+    const user = users.find(u => u.name.toLowerCase() === name.toLowerCase() && u.pass === pass);
+    if (!user) { alert('Invalid credentials!'); return; }
+
+    currentUser = { name: user.name };
+    localStorage.setItem('currentUser', JSON.stringify(currentUser));
+    showPunchSection();
+  }
+
+  function logout() {
+    currentUser = null;
+    localStorage.removeItem('currentUser');
+    authSection.style.display = 'block';
+    punchSection.style.display = 'none';
+    logoutBtn.style.display = 'none';
+  }
+
+  function showPunchSection() {
+    authSection.style.display = 'none';
+    punchSection.style.display = 'block';
+    logoutBtn.style.display = 'block';
+    userDisplay.innerText = currentUser.name;
+    displayRecords();
+  }
+
+  function displayRecords() {
+    const table = document.getElementById('logTable');
+    table.innerHTML = '';
+    records.forEach((rec) => {
+      table.innerHTML += `
+        <tr>
+          <td>${rec.name}</td>
+          <td>${rec.inTime || '-'}</td>
+          <td>${rec.outTime || '-'}</td>
+        </tr>
+      `;
+    });
+  }
+
+  function punch(type) {
+    const now = new Date();
+    const timeStr = now.toLocaleString();
+
+    let userRecord = records.find(r => r.name.toLowerCase() === currentUser.name.toLowerCase());
+    if (!userRecord) {
+      userRecord = { name: currentUser.name, inTime: '', outTime: '' };
+      records.push(userRecord);
+    }
+
+    if (type === 'in') {
+      userRecord.inTime = timeStr;
+      alert(`${currentUser.name} punched in at ${timeStr}`);
+    } else {
+      userRecord.outTime = timeStr;
+      alert(`${currentUser.name} punched out at ${timeStr}`);
+    }
+
+    localStorage.setItem('punchRecords', JSON.stringify(records));
+    displayRecords();
+  }
+</script>
+
+</body>
+</html>
